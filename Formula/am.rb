@@ -2,35 +2,38 @@ class Am < Formula
   desc "Lightweight CLI tool for managing shell aliases"
   homepage "https://github.com/navio/am"
   url "https://github.com/navio/am/archive/refs/tags/v1.2.1.tar.gz"
-  sha256 "f9d47d0b33616992b88d526e5228e2acde9014bd62d5d540a57be2ac68f830a2"
+  sha256 "ac1b1e79a3a29bd9ff5d6cc728086e44f730050431a58761d329e0151cf01b37"
   license "MIT"
 
   depends_on "go" => :build
 
+  deny_network_access!
+
+  def fetch
+    system "go", "mod", "download"
+  end
+
   def install
-    system "go", "build", *std_go_args(ldflags: "-s -w"), "-o", bin/"am"
+    system "go", "build", *std_go_args(
+      output: bin/"am",
+      ldflags: "-X github.com/navio/am/cmd.version=#{version}",
+    )
   end
 
   def caveats
     <<~EOS
-      To enable auto-sourcing of aliases (recommended), run:
+      To enable auto-sourcing of aliases, run:
         am init
 
-      Then restart your shell or run:
-        source ~/.zshrc    # for zsh
-        source ~/.bashrc   # for bash
-
-      From that point forward, all alias changes will take effect immediately!
+      Then reload your shell configuration, for example:
+        source ~/.zshrc                     # zsh
+        source ~/.bashrc                    # bash
+        source ~/.config/fish/config.fish   # fish
     EOS
   end
 
   test do
-    # Test that the binary runs and shows version
-    output = shell_output("#{bin}/am --version")
-    assert_match "1.2.1", output
-
-    # Test that help works
-    help_output = shell_output("#{bin}/am --help")
-    assert_match "Alias Manager", help_output
+    assert_equal version.to_s, shell_output("#{bin}/am --version").strip
+    assert_match "Alias Manager", shell_output("#{bin}/am --help")
   end
 end
